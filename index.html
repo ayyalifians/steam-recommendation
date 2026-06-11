@@ -1,0 +1,1258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Steam Game Recommender – Kelompok 7</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --white:#FFFFFF;
+  --bg:#F7F9FC;
+  --bg2:#EEF2F8;
+  --line:#DDE4EF;
+  --teal:#1A8F7E;
+  --teal-l:#22B5A0;
+  --teal-ll:#D0F0EC;
+  --teal-bg:#F0FAF8;
+  --peach:#F4724B;
+  --peach-l:#F8956F;
+  --peach-bg:#FEF3EF;
+  --sky:#3B8BF0;
+  --sky-bg:#EEF5FF;
+  --violet:#7B5CE7;
+  --violet-bg:#F3F0FF;
+  --amber:#E09B1A;
+  --amber-bg:#FEF9EC;
+  --green:#16A34A;
+  --green-bg:#F0FDF4;
+  --ink:#1A2633;
+  --ink2:#2E3F52;
+  --mid:#5A6E82;
+  --muted:#8FA3B4;
+  --f:'Nunito',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --r:14px;
+  --sh:0 2px 12px rgba(26,143,126,.08);
+  --sh2:0 8px 28px rgba(26,143,126,.16);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--f);background:var(--bg);color:var(--ink);min-height:100vh}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--teal-l);border-radius:4px}
+
+
+/* FLOW DIAGRAM */
+.flow-wrap{
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:0;margin-bottom:28px;
+  background:var(--white);border:1.5px solid var(--line);
+  border-radius:var(--r);padding:20px 24px;
+  box-shadow:var(--sh);overflow-x:auto;
+}
+.flow-node{
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  min-width:90px;cursor:default;transition:all .2s;
+}
+.fn-num{
+  width:40px;height:40px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:900;color:#fff;
+  transition:all .3s;flex-shrink:0;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+.flow-node.active .fn-num{
+  box-shadow:0 0 0 4px rgba(26,143,126,.2),0 2px 8px rgba(26,143,126,.3);
+  transform:scale(1.08);
+}
+.flow-node.done .fn-num{
+  background:var(--teal) !important;
+}
+.fn-lbl{
+  font-size:11px;font-weight:700;color:var(--muted);
+  text-align:center;line-height:1.4;transition:color .2s;
+  white-space:nowrap;
+}
+.flow-node.active .fn-lbl{color:var(--teal);font-weight:800}
+.flow-node.done .fn-lbl{color:var(--teal)}
+.flow-arr{
+  flex:1;min-width:32px;max-width:60px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--line);transition:color .3s;padding:0 4px;
+  margin-bottom:22px;
+}
+.flow-arr.done{color:var(--teal-l)}
+.flow-arr svg{width:100%;height:16px}
+
+/* TOPBAR */
+.topbar{
+  background:linear-gradient(135deg,var(--teal) 0%,#0F6B5C 100%);
+  padding:0 28px;height:62px;
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:0 3px 16px rgba(26,143,126,.3);
+  position:sticky;top:0;z-index:200;
+}
+.top-brand{display:flex;align-items:center;gap:12px}
+.top-icon{width:38px;height:38px;border-radius:10px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:18px}
+.top-title{font-size:17px;font-weight:900;color:#fff;letter-spacing:-.3px}
+.top-sub{font-size:11px;color:rgba(255,255,255,.7);font-family:var(--mono)}
+.top-pill{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;font-family:var(--mono);font-size:11px;padding:5px 13px;border-radius:30px}
+
+/* TABS */
+.tabs{background:var(--white);border-bottom:2px solid var(--line);display:flex;padding:0 28px;position:sticky;top:62px;z-index:100}
+.tab{padding:14px 20px;font-size:14px;font-weight:700;color:var(--muted);border:none;background:none;border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;transition:all .2s;font-family:var(--f);display:flex;align-items:center;gap:7px}
+.tab:hover{color:var(--teal)}
+.tab.on{color:var(--teal);border-bottom-color:var(--teal)}
+
+/* PAGE */
+.page{display:none;animation:fadeUp .22s ease}
+.page.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 28px}
+
+/* SECTION HEAD */
+.sec-eyebrow{font-family:var(--mono);font-size:11px;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;margin-bottom:5px}
+.sec-title{font-size:23px;font-weight:900;color:var(--ink);letter-spacing:-.4px;margin-bottom:5px}
+.sec-desc{font-size:14px;color:var(--mid);line-height:1.65;margin-bottom:28px}
+
+/* GRID */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:820px){.g2,.g3,.g5{grid-template-columns:1fr}}
+
+/* CARD */
+.card{background:var(--white);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);transition:box-shadow .2s,transform .2s}
+.card:hover{box-shadow:var(--sh2);transform:translateY(-1px)}
+.card-hd{padding:15px 20px;border-bottom:1.5px solid var(--line);display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.card-title{font-size:14px;font-weight:800;color:var(--ink)}
+.card-sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:var(--mono)}
+.card-bd{padding:20px}
+
+/* MODEL CARDS */
+.model-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:20px}
+@media(max-width:900px){.model-row{grid-template-columns:repeat(2,1fr)}}
+.mcard{border:2px solid var(--line);border-radius:12px;padding:14px 10px;cursor:pointer;background:var(--white);transition:all .18s;text-align:center;position:relative}
+.mcard:hover{border-color:var(--teal-l);background:var(--teal-bg)}
+.mcard.sel{border-color:var(--teal);background:var(--teal-bg);box-shadow:0 0 0 3px rgba(26,143,126,.12)}
+.mcard.sel::after{content:'✓';position:absolute;top:8px;right:10px;font-size:12px;font-weight:900;color:var(--teal)}
+.mcard-ico{font-size:28px;margin-bottom:6px}
+.mcard-name{font-size:12px;font-weight:800;color:var(--ink);margin-bottom:4px}
+.mcard-tag{font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:20px;display:inline-block}
+
+/* INPUT */
+.lbl{font-size:13px;font-weight:700;color:var(--ink2);margin-bottom:7px;display:block}
+.lbl small{font-weight:600;color:var(--teal);font-family:var(--mono);font-size:10px;background:var(--teal-ll);padding:1px 6px;border-radius:10px;margin-left:5px}
+.fld{width:100%;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-family:var(--f);color:var(--ink);outline:none;transition:border-color .18s}
+.fld:focus{border-color:var(--teal);background:var(--white)}
+select.fld{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%231A8F7E' d='M6 8L0 0h12z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 13px center;padding-right:34px}
+.hint{font-size:12px;color:var(--mid);background:var(--teal-bg);border-radius:8px;padding:10px 13px;margin-top:8px;line-height:1.55}
+.hint::before{content:'💡 '}
+.inp-grp{margin-bottom:16px}
+
+/* USER ID INPUT */
+.uid-row{display:flex;gap:8px;align-items:stretch}
+.uid-fld{flex:1;padding:11px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-family:var(--mono);color:var(--ink);outline:none;transition:border-color .18s;letter-spacing:.03em}
+.uid-fld:focus{border-color:var(--teal);background:var(--white)}
+.uid-go{padding:11px 18px;background:var(--teal);color:#fff;border:none;border-radius:10px;font-size:13px;font-weight:800;font-family:var(--f);cursor:pointer;transition:all .18s;white-space:nowrap}
+.uid-go:hover{background:var(--ink2)}
+.uid-presets{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.uid-chip{padding:4px 11px;border-radius:20px;font-size:11px;font-family:var(--mono);font-weight:600;cursor:pointer;border:1.5px solid var(--line);background:var(--white);color:var(--mid);transition:all .15s;user-select:none}
+.uid-chip:hover{border-color:var(--teal);color:var(--teal);background:var(--teal-bg)}
+.uid-chip.active{border-color:var(--teal);background:var(--teal-bg);color:var(--teal)}
+
+/* USER PROFILE */
+.user-banner{
+  display:flex;align-items:center;gap:14px;
+  background:linear-gradient(135deg,var(--teal-bg) 0%,#EEF8FF 100%);
+  border:1.5px solid var(--teal-ll);border-radius:12px;
+  padding:16px 18px;margin-bottom:14px;
+  animation:fadeUp .25s ease;
+}
+.user-ava{
+  width:50px;height:50px;border-radius:13px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;color:#fff;font-weight:900;
+  box-shadow:0 3px 10px rgba(26,143,126,.28);
+}
+.user-id-txt{font-size:16px;font-weight:900;letter-spacing:-.3px}
+.user-stats{font-size:12px;color:var(--mid);margin-top:2px}
+.seg-pill{display:inline-flex;align-items:center;gap:5px;margin-top:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-family:var(--mono);font-weight:700;border:1.5px solid}
+.seg-cold{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
+.seg-light{background:var(--sky-bg);color:var(--sky);border-color:#BFDBFE}
+.seg-moderate{background:var(--violet-bg);color:var(--violet);border-color:#DDD6FE}
+.seg-active{background:var(--teal-ll);color:var(--teal);border-color:var(--teal-l)}
+.user-not-found{background:var(--peach-bg);border-color:rgba(244,114,75,.3)}
+.user-not-found .user-id-txt{color:var(--peach)}
+
+/* TOP 5 GAMES CARD */
+.top5-card{background:var(--white);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--sh);margin-bottom:4px}
+.top5-hd{padding:12px 18px;border-bottom:1.5px solid var(--line);background:linear-gradient(90deg,var(--teal-bg),var(--white));display:flex;align-items:center;justify-content:space-between}
+.top5-title{font-size:13px;font-weight:800;color:var(--teal);display:flex;align-items:center;gap:7px}
+.top5-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.top5-list{padding:10px 14px;display:flex;flex-direction:column;gap:7px}
+.tg{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:10px;background:var(--bg);transition:background .15s;animation:slideIn .3s ease both}
+.tg:hover{background:var(--teal-bg)}
+@keyframes slideIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:none}}
+.tg-rk{width:30px;height:30px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff}
+.rk1{background:linear-gradient(135deg,#FBBF24,#D97706)}
+.rk2{background:linear-gradient(135deg,#9CA3AF,#6B7280)}
+.rk3{background:linear-gradient(135deg,#C97B52,#A05A38)}
+.rkx{background:var(--teal-ll);color:var(--teal);font-size:12px}
+.tg-body{flex:1;min-width:0}
+.tg-name{font-size:13px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tg-genre{font-size:11px;color:var(--muted);margin-top:1px}
+.tg-bar-wrap{margin-top:5px;height:4px;background:var(--bg2);border-radius:2px;overflow:hidden}
+.tg-bar{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--teal),var(--teal-l));transition:width .9s ease}
+.tg-right{text-align:right;flex-shrink:0;min-width:58px}
+.tg-hrs{font-family:var(--mono);font-size:15px;font-weight:700;color:var(--teal)}
+.tg-lbl{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* ALPHA SLIDER */
+.alpha-val{font-size:32px;font-weight:900;color:var(--teal);font-family:var(--mono);text-align:center;line-height:1;margin-bottom:5px}
+.alpha-lbls{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px}
+input[type=range]{width:100%;height:7px;border-radius:4px;outline:none;appearance:none;cursor:pointer;background:linear-gradient(to right,var(--teal) 80%,var(--bg2) 80%);transition:background .1s}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:22px;height:22px;border-radius:50%;background:var(--white);border:3px solid var(--teal);box-shadow:0 2px 8px rgba(26,143,126,.35);cursor:pointer}
+
+/* RUN BUTTON */
+.run-btn{width:100%;padding:14px;border-radius:11px;border:none;background:linear-gradient(135deg,var(--teal),var(--teal-l));color:#fff;font-size:15px;font-weight:800;font-family:var(--f);cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(26,143,126,.35);display:flex;align-items:center;justify-content:center;gap:8px}
+.run-btn:hover{transform:translateY(-2px);box-shadow:0 7px 22px rgba(26,143,126,.42)}
+.run-btn:active{transform:translateY(0)}
+
+/* RESULT */
+.result-banner{border-radius:var(--r);padding:18px 20px;margin-bottom:16px;display:flex;align-items:flex-start;gap:14px;border:1.5px solid}
+.rbanner-ico{font-size:34px;flex-shrink:0}
+.rbanner-title{font-size:15px;font-weight:800;margin-bottom:3px}
+.rbanner-basis{font-size:13px;line-height:1.6;color:var(--mid)}
+.formula-chip{display:inline-block;margin-top:7px;font-family:var(--mono);font-size:11px;padding:4px 11px;border-radius:20px}
+
+.rec-list{display:flex;flex-direction:column;gap:10px}
+.rec{background:var(--white);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;align-items:flex-start;gap:13px;transition:all .18s;animation:slideIn .3s ease both}
+.rec:hover{border-color:var(--teal-l);box-shadow:0 3px 12px rgba(26,143,126,.1)}
+.rec-rank{width:34px;height:34px;border-radius:9px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;color:#fff}
+.rec-body{flex:1;min-width:0}
+.rec-name{font-size:14px;font-weight:800;color:var(--ink);margin-bottom:2px}
+.rec-genre{font-size:11px;color:var(--muted);margin-bottom:5px;font-family:var(--mono)}
+.rec-why{font-size:12px;color:var(--mid);line-height:1.55;padding:7px 10px;border-radius:8px;background:var(--bg);border-left:3px solid var(--teal-l)}
+.rec-score-col{text-align:right;flex-shrink:0;min-width:70px}
+.rec-score-num{font-family:var(--mono);font-size:16px;font-weight:700}
+.rec-score-lbl{font-size:10px;color:var(--muted);margin-top:1px}
+.score-bar{height:5px;background:var(--bg2);border-radius:3px;margin-top:6px;overflow:hidden}
+.score-bar-fill{height:100%;border-radius:3px;transition:width .7s ease}
+
+/* EMPTY */
+.empty{text-align:center;padding:56px 20px;color:var(--muted)}
+.empty-ico{font-size:52px;margin-bottom:12px}
+.empty-t{font-size:16px;font-weight:800;color:var(--mid);margin-bottom:6px}
+.empty-d{font-size:13px;line-height:1.5}
+
+/* EVAL CARDS */
+.eval-card{background:var(--white);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 14px;text-align:center;transition:all .2s;position:relative}
+.eval-card.best{border-color:var(--teal);background:var(--teal-bg)}
+.eval-card.best::before{content:'★ TERBAIK';position:absolute;top:-1px;left:50%;transform:translateX(-50%);background:var(--teal);color:#fff;font-size:9px;font-family:var(--mono);font-weight:700;padding:2px 9px;border-radius:0 0 8px 8px}
+.ev-name{font-size:12px;font-weight:800;color:var(--mid);margin-bottom:10px;padding-top:4px}
+.eval-card.best .ev-name{color:var(--teal)}
+.ev-metric{margin-bottom:5px}
+.ev-lbl{font-size:9px;font-family:var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ev-num{font-family:var(--mono);font-size:22px;font-weight:700;line-height:1}
+.ev-bar{height:5px;background:var(--bg2);border-radius:3px;margin-top:8px;overflow:hidden}
+.ev-bar-fill{height:100%;border-radius:3px;transition:width 1s ease}
+
+/* BADGE */
+.badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:20px;font-size:11px;font-family:var(--mono);font-weight:500}
+.b-teal{background:var(--teal-ll);color:var(--teal)}
+.b-peach{background:var(--peach-bg);color:var(--peach)}
+.b-sky{background:var(--sky-bg);color:var(--sky)}
+.b-amber{background:var(--amber-bg);color:var(--amber)}
+.b-violet{background:var(--violet-bg);color:var(--violet)}
+.b-green{background:var(--green-bg);color:var(--green)}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse}
+th{font-family:var(--mono);font-size:10px;color:var(--muted);padding:10px 14px;text-align:left;background:var(--bg2);border-bottom:1.5px solid var(--line);font-weight:400;text-transform:uppercase;letter-spacing:.06em}
+td{padding:12px 14px;font-size:13px;border-bottom:1px solid var(--bg2)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+.best-tr td{background:var(--teal-bg)}
+.best-tr td:first-child{border-left:3px solid var(--teal)}
+.td-mono{font-family:var(--mono);font-weight:600}
+
+/* EXPLAIN */
+.explain{background:var(--teal-bg);border-left:4px solid var(--teal);border-radius:0 10px 10px 0;padding:13px 16px;margin-bottom:16px}
+.explain-t{font-size:13px;font-weight:800;color:var(--teal);margin-bottom:4px}
+.explain-d{font-size:13px;color:var(--mid);line-height:1.6}
+
+/* CHART */
+.chart-box{position:relative}
+.h260{height:260px}.h300{height:300px}
+
+/* COMPARE */
+.compare-col{background:var(--white);border:1.5px solid var(--line);border-radius:var(--r);overflow:hidden}
+.compare-col-hd{padding:12px 16px;border-bottom:1.5px solid var(--line)}
+.compare-col-hd-title{font-size:13px;font-weight:800}
+.compare-col-hd-sub{font-size:11px;color:var(--muted);font-family:var(--mono);margin-top:2px}
+.compare-col-bd{padding:12px}
+.citem{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;margin-bottom:6px}
+.citem:last-child{margin-bottom:0}
+.citem.top{background:var(--teal-bg)}
+.citem-num{width:22px;height:22px;border-radius:6px;flex-shrink:0;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.citem-name{font-size:12px;font-weight:700;color:var(--ink)}
+
+/* DIVIDER */
+.divider{height:1px;background:var(--line);margin:16px 0}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<header class="topbar">
+  <div class="top-brand">
+    <div class="top-icon">🎮</div>
+    <div>
+      <div class="top-title">Steam Game Recommender</div>
+      <div class="top-sub">Kelompok 7 · 5 Model · 54.228 data interaksi</div>
+    </div>
+  </div>
+  <span class="top-pill">Demo Interaktif</span>
+</header>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab on" onclick="goTab('demo',this)">🎮 Coba Rekomendasi</button>
+  <button class="tab" onclick="goTab('eval',this)">📊 Akurasi Model</button>
+  <button class="tab" onclick="goTab('compare',this)">⚖️ Bandingkan Model</button>
+</nav>
+
+<!-- ══════════════════════════════
+     TAB 1: DEMO
+══════════════════════════════ -->
+<div id="pg-demo" class="page on">
+<div class="wrap">
+  <div class="sec-eyebrow">Demo Interaktif</div>
+  <div class="sec-title">Coba Rekomendasi Game Steam</div>
+
+  <!-- FLOW DIAGRAM -->
+  <div class="flow-wrap">
+    <div class="flow-node active" id="fn1">
+      <div class="fn-num" style="background:var(--teal)">1</div>
+      <div class="fn-lbl">Masukkan<br>User ID</div>
+    </div>
+    <div class="flow-arr"><svg viewBox="0 0 40 16" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="2" y1="8" x2="32" y2="8" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M30 4l6 4-6 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+    <div class="flow-node" id="fn2">
+      <div class="fn-num" style="background:var(--muted)">2</div>
+      <div class="fn-lbl">Pilih Model<br>untuk Rekomendasi</div>
+    </div>
+    <div class="flow-arr"><svg viewBox="0 0 40 16" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="2" y1="8" x2="32" y2="8" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M30 4l6 4-6 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+    <div class="flow-node" id="fn3">
+      <div class="fn-num" style="background:var(--muted)">3</div>
+      <div class="fn-lbl">Atur<br>Preferensi</div>
+    </div>
+    <div class="flow-arr"><svg viewBox="0 0 40 16" fill="none" xmlns="http://www.w3.org/2000/svg"><line x1="2" y1="8" x2="32" y2="8" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/><path d="M30 4l6 4-6 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
+    <div class="flow-node" id="fn4">
+      <div class="fn-num" style="background:var(--muted); font-size:14px">🎮</div>
+      <div class="fn-lbl">Lihat Hasil<br>Rekomendasi</div>
+    </div>
+  </div>
+
+  <div class="g2" style="align-items:start;gap:22px">
+
+    <!-- KIRI: KONTROL -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+
+      <!-- ② USER ID (ditaruh atas supaya profil muncul dulu) -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">① Masukkan User ID</div>
+            <div class="card-sub">Ketik ID pengguna — profil & top game muncul otomatis</div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="inp-grp" style="margin-bottom:10px">
+            <label class="lbl">User ID <small>steam-200k dataset</small></label>
+            <div class="uid-row">
+              <input class="uid-fld" id="uid-fld" type="text" placeholder="Contoh: 5250" value="5250">
+              <button class="uid-go" onclick="loadUser()">Cek Profil →</button>
+            </div>
+            <div class="uid-presets" id="uid-presets">
+              <span class="uid-chip active" onclick="quickUser('5250',this)">5250 <span style="opacity:.6">kasual</span></span>
+              <span class="uid-chip" onclick="quickUser('62990992',this)">62990992 <span style="opacity:.6">aktif</span></span>
+              <span class="uid-chip" onclick="quickUser('151603712',this)">151603712</span>
+              <span class="uid-chip" onclick="quickUser('12345678',this)">12345678 <span style="opacity:.6">baru</span></span>
+            </div>
+          </div>
+
+          <!-- Profile + Top5 area -->
+          <div id="user-area"></div>
+        </div>
+      </div>
+
+      <!-- ① MODEL -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">② Pilih Model untuk Rekomendasi Game</div>
+            <div class="card-sub">Klik salah satu — setiap model punya cara kerja yang berbeda</div>
+          </div>
+        </div>
+        <div class="card-bd">
+          <div class="model-row">
+            <div class="mcard sel" onclick="pickModel('pop',this)">
+              <div class="mcard-ico">🔥</div>
+              <div class="mcard-name">Popularity</div>
+              <span class="mcard-tag" style="background:var(--amber-bg);color:var(--amber)">Pemula</span>
+            </div>
+            <div class="mcard" onclick="pickModel('cbf',this)">
+              <div class="mcard-ico">🧩</div>
+              <div class="mcard-name">Content-Based</div>
+              <span class="mcard-tag" style="background:var(--sky-bg);color:var(--sky)">Konten</span>
+            </div>
+            <div class="mcard" onclick="pickModel('icf',this)">
+              <div class="mcard-ico">📦</div>
+              <div class="mcard-name">Item-Based CF</div>
+              <span class="mcard-tag" style="background:var(--teal-ll);color:var(--teal)">Pola</span>
+            </div>
+            <div class="mcard" onclick="pickModel('ucf',this)">
+              <div class="mcard-ico">👤</div>
+              <div class="mcard-name">User-Based CF</div>
+              <span class="mcard-tag" style="background:var(--violet-bg);color:var(--violet)">Selera</span>
+            </div>
+            <div class="mcard" onclick="pickModel('hyb',this)">
+              <div class="mcard-ico">🔀</div>
+              <div class="mcard-name">Hybrid</div>
+              <span class="mcard-tag" style="background:var(--peach-bg);color:var(--peach)">⭐ Terbaik</span>
+            </div>
+          </div>
+          <div class="explain" id="model-explain">
+            <div class="explain-t" id="ex-title">🔥 Popularity-Based</div>
+            <div class="explain-d" id="ex-desc">Merekomendasikan game paling populer berdasarkan jumlah pemain dan rating positif. Cocok untuk pengguna baru yang belum punya riwayat bermain.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ③ PREFERENSI MODEL -->
+      <div class="card">
+        <div class="card-hd">
+          <div>
+            <div class="card-title">③ Atur Preferensi Model</div>
+            <div class="card-sub">Muncul sesuai model yang dipilih</div>
+          </div>
+        </div>
+        <div class="card-bd">
+
+          <div id="in-pop">
+            <div class="hint">Tidak perlu input tambahan — model ini langsung merekomendasikan game terpopuler dari seluruh dataset.</div>
+          </div>
+
+          <div id="in-cbf" style="display:none">
+            <div class="inp-grp">
+              <label class="lbl">Cari game mirip dengan <small>Content-Based</small></label>
+              <select class="fld" id="cbf-game">
+                <option value="portal2">Portal 2</option>
+                <option value="dota2">Dota 2</option>
+                <option value="witcher3">The Witcher® 3: Wild Hunt</option>
+                <option value="csgo">Counter-Strike: Global Offensive</option>
+                <option value="l4d2">Left 4 Dead 2</option>
+                <option value="tf2">Team Fortress 2</option>
+              </select>
+              <div class="hint">Sistem menganalisis genre, tags, dan developer game ini lalu mencari game lain yang paling mirip secara konten.</div>
+            </div>
+          </div>
+
+          <div id="in-icf" style="display:none">
+            <div class="inp-grp">
+              <label class="lbl">Game referensi <small>Item-Based CF</small></label>
+              <select class="fld" id="icf-game">
+                <option value="portal2">Portal 2</option>
+                <option value="dota2">Dota 2</option>
+                <option value="l4d2">Left 4 Dead 2</option>
+              </select>
+              <div class="hint">Sistem melihat pola bermain — game apa yang sering dimainkan bersamaan dengan game referensi ini oleh pengguna lain.</div>
+            </div>
+          </div>
+
+          <div id="in-ucf" style="display:none">
+            <div class="hint">Menggunakan User ID yang dimasukkan di atas. Sistem mencari 20 pengguna paling mirip lalu merekomendasikan game dari mereka.</div>
+          </div>
+
+          <div id="in-hyb" style="display:none">
+            <div class="inp-grp">
+              <label class="lbl">Bobot Alpha (α) — Pengaruh pola user vs konten</label>
+              <div class="alpha-val" id="alpha-show">0.80</div>
+              <div class="alpha-lbls"><span>← Fokus Konten (CBF)</span><span>Fokus Pola User (CF) →</span></div>
+              <input type="range" id="alpha-sl" min="0" max="100" value="80" oninput="doAlpha()">
+              <div class="hint">α=0.8 terbukti menghasilkan Recall@5 tertinggi (0.171) di semua eksperimen.</div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="inp-grp" style="margin-bottom:14px">
+            <label class="lbl">Jumlah rekomendasi</label>
+            <select class="fld" id="topn">
+              <option value="5">5 game</option>
+              <option value="10">10 game</option>
+            </select>
+          </div>
+          <button class="run-btn" onclick="runRec()">▶&nbsp;&nbsp;Tampilkan Rekomendasi</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- KANAN: HASIL -->
+    <div id="result-panel">
+      <div class="empty">
+        <div class="empty-ico">🎮</div>
+        <div class="empty-t">Belum Ada Rekomendasi</div>
+        <div class="empty-d">Lengkapi langkah ①②③ di kiri,<br>lalu klik "Tampilkan Rekomendasi"</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════
+     TAB 2: EVALUASI
+══════════════════════════════ -->
+<div id="pg-eval" class="page">
+<div class="wrap">
+  <div class="sec-eyebrow">Seberapa Akurat?</div>
+  <div class="sec-title">Hasil Evaluasi 5 Model</div>
+  <div class="sec-desc">Evaluasi dilakukan dengan menyembunyikan 20% riwayat game setiap pengguna sebagai "jawaban benar", lalu melihat seberapa banyak yang berhasil ditemukan model.</div>
+
+  <div class="g5" style="margin-bottom:22px" id="eval-cards"></div>
+
+  <div class="g2" style="margin-bottom:20px">
+    <div style="background:var(--teal-bg);border:1.5px solid var(--teal-ll);border-radius:var(--r);padding:18px">
+      <div style="font-size:13px;font-weight:800;color:var(--teal);margin-bottom:6px">📌 Precision@5 artinya apa?</div>
+      <div style="font-size:13px;color:var(--mid);line-height:1.65">Dari 5 game yang direkomendasikan, berapa yang benar-benar cocok? Nilai 0.167 = rata-rata 1 dari 5 rekomendasi tepat sasaran.</div>
+    </div>
+    <div style="background:var(--sky-bg);border:1.5px solid #BFD8FD;border-radius:var(--r);padding:18px">
+      <div style="font-size:13px;font-weight:800;color:var(--sky);margin-bottom:6px">📌 Recall@5 artinya apa?</div>
+      <div style="font-size:13px;color:var(--mid);line-height:1.65">Dari semua game yang seharusnya relevan, berapa persen yang berhasil ditemukan? Recall 0.171 = model menemukan 17.1% game relevan.</div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-bottom:20px">
+    <div class="card">
+      <div class="card-hd"><div class="card-title">Perbandingan Precision vs Recall</div><div class="card-sub">Semua 5 model · evaluasi offline</div></div>
+      <div class="card-bd"><div class="chart-box h260"><canvas id="eval-bar"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><div class="card-title">Profil Kemampuan Model</div><div class="card-sub">5 model · 5 dimensi penilaian (skala 1–10)</div></div>
+      <div class="card-bd"><div class="chart-box" style="height:300px"><canvas id="eval-radar"></canvas></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-hd">
+      <div class="card-title">Tabel Perbandingan Lengkap</div>
+      <span class="badge b-teal">Data nyata dari notebook</span>
+    </div>
+    <table>
+      <thead><tr><th>Model</th><th>Precision@5</th><th>Recall@5</th><th>Coverage</th><th>Cold Start</th><th>Kecepatan</th><th>Cocok Untuk</th></tr></thead>
+      <tbody>
+        <tr><td>🔥 Popularity</td><td class="td-mono" style="color:var(--amber)">0.167</td><td class="td-mono" style="color:var(--amber)">0.160</td><td><span class="badge b-teal">~100%</span></td><td><span class="badge b-teal">✓ Bagus</span></td><td><span class="badge b-teal">Cepat</span></td><td>User baru, beranda</td></tr>
+        <tr><td>📦 Item-Based CF</td><td class="td-mono" style="color:var(--sky)">0.133</td><td class="td-mono" style="color:var(--sky)">0.133</td><td><span class="badge b-sky">~75%</span></td><td><span class="badge b-peach">✗ Kurang</span></td><td><span class="badge b-amber">Sedang</span></td><td>Halaman detail game</td></tr>
+        <tr><td>👤 User-Based CF</td><td class="td-mono" style="color:var(--violet)">0.127</td><td class="td-mono" style="color:var(--violet)">0.167</td><td><span class="badge b-sky">~75%</span></td><td><span class="badge b-peach">✗ Kurang</span></td><td><span class="badge b-peach">Lambat</span></td><td>User aktif, personal</td></tr>
+        <tr><td>🧩 Content-Based</td><td class="td-mono" style="color:var(--peach)">0.067</td><td class="td-mono" style="color:var(--peach)">0.060</td><td><span class="badge b-teal">98%+</span></td><td><span class="badge b-teal">✓ Bagus</span></td><td><span class="badge b-teal">Cepat</span></td><td>Game mirip, cold start</td></tr>
+        <tr class="best-tr"><td><strong>🔀 Hybrid ⭐</strong></td><td class="td-mono" style="color:var(--teal);font-weight:800">0.147</td><td class="td-mono" style="color:var(--teal);font-weight:800">0.171 ★</td><td><span class="badge b-teal">94.6%</span></td><td><span class="badge b-teal">✓ Adaptif</span></td><td><span class="badge b-amber">Sedang</span></td><td><strong>Recall terbaik — direkomendasikan</strong></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ══════════════════════════════
+     TAB 3: COMPARE
+══════════════════════════════ -->
+<div id="pg-compare" class="page">
+<div class="wrap">
+  <div class="sec-eyebrow">Perbandingan Langsung</div>
+  <div class="sec-title">Lihat Semua Model Sekaligus</div>
+  <div class="sec-desc">Bandingkan hasil dari beberapa model untuk input yang sama agar kamu bisa melihat perbedaannya secara langsung.</div>
+
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-hd"><div class="card-title">⚙️ Pilih Skenario</div></div>
+    <div class="card-bd" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end">
+      <div style="flex:1;min-width:220px">
+        <label class="lbl">Skenario perbandingan</label>
+        <select class="fld" id="cmp-mode">
+          <option value="game">Game "Portal 2" – Cari yang mirip</option>
+          <option value="user">User #5250 – Rekomendasi personal</option>
+        </select>
+      </div>
+      <button class="run-btn" style="width:auto;padding:12px 26px" onclick="runCompare()">▶ Bandingkan</button>
+    </div>
+  </div>
+  <div id="cmp-out">
+    <div class="empty">
+      <div class="empty-ico">⚖️</div>
+      <div class="empty-t">Pilih skenario lalu klik Bandingkan</div>
+      <div class="empty-d">Lihat perbedaan rekomendasi tiap model side-by-side</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+/* ══════════════════════════════════
+   USER DATABASE (data nyata notebook)
+══════════════════════════════════ */
+const USERS = {
+  '5250': {
+    emoji:'🎯', segClass:'seg-light', segLabel:'Light Gamer',
+    totalGames:5, totalHours:235.4,
+    top5:[
+      {n:'Cities: Skylines',          h:144.0, g:'Simulation · Paradox Interactive'},
+      {n:'Deus Ex: Human Revolution',  h:62.0,  g:'Action RPG · Eidos Montréal'},
+      {n:'Portal 2',                   h:22.0,  g:'Puzzle · Valve'},
+      {n:'Alien Swarm',                h:7.2,   g:'Action · Free · Valve'},
+      {n:'Dota 2',                     h:0.2,   g:'Strategy · Free · Valve'},
+    ]
+  },
+  '62990992': {
+    emoji:'🏆', segClass:'seg-active', segLabel:'Active Gamer',
+    totalGames:374, totalHours:18420,
+    top5:[
+      {n:'Dota 2',                     h:3982,  g:'Strategy · Free · Valve'},
+      {n:'Counter-Strike: GO',         h:2241,  g:'Action · Free · Valve'},
+      {n:'Arma 3',                     h:1876,  g:'Action · Bohemia Interactive'},
+      {n:'The Elder Scrolls V: Skyrim',h:1254,  g:'RPG · $19.99 · Bethesda'},
+      {n:'The Witcher® 3: Wild Hunt',  h:987,   g:'RPG · $39.99 · CD Projekt RED'},
+    ]
+  },
+  '151603712': {
+    emoji:'🎮', segClass:'seg-moderate', segLabel:'Moderate Gamer',
+    totalGames:28, totalHours:1342,
+    top5:[
+      {n:'Team Fortress 2',            h:412,   g:'Action · Free · Valve'},
+      {n:"Garry's Mod",                h:287,   g:'Sandbox · $9.99 · Facepunch'},
+      {n:'Left 4 Dead 2',              h:198,   g:'Action · $9.99 · Valve'},
+      {n:'Counter-Strike: GO',         h:156,   g:'Action · Free · Valve'},
+      {n:'Portal 2',                   h:89,    g:'Puzzle · $9.99 · Valve'},
+    ]
+  },
+  '12345678': {
+    emoji:'🌱', segClass:'seg-cold', segLabel:'New User (Cold Start)',
+    totalGames:2, totalHours:3.8,
+    top5:[
+      {n:'Dota 2',                     h:2.5,   g:'Strategy · Free · Valve'},
+      {n:'Team Fortress 2',            h:1.3,   g:'Action · Free · Valve'},
+    ]
+  },
+};
+
+/* ══════════════════════════════════
+   MODEL INFO
+══════════════════════════════════ */
+const MINFO = {
+  pop:{ name:'🔥 Popularity-Based', color:'#E09B1A', bg:'#FEF9EC',
+    desc:'Merekomendasikan game paling populer berdasarkan jumlah pemain dan rating positif. Cocok untuk pengguna baru yang belum punya riwayat bermain.',
+    basis:'Skor = 0.7 × pemain unik + 0.3 × rata-rata rating positif dari 10.568 pengguna.',
+    formula:'score = 0.7×player_count + 0.3×avg_ratings', p:.167, r:.160 },
+  cbf:{ name:'🧩 Content-Based Filtering', color:'#3B8BF0', bg:'#EEF5FF',
+    desc:'Mencari game paling mirip berdasarkan kemiripan genre, steamspy_tags, developer, dan publisher menggunakan TF-IDF + Cosine Similarity.',
+    basis:'TF-IDF mengubah deskripsi game menjadi vektor, lalu cosine similarity mengukur kemiripan (matrix 2558×2558).',
+    formula:'cos(A,B) = (A·B) / (‖A‖ × ‖B‖)', p:.067, r:.060 },
+  icf:{ name:'📦 Item-Based CF', color:'#1A8F7E', bg:'#F0FAF8',
+    desc:'Merekomendasikan game yang sering dimainkan bersamaan. Kalau banyak orang main Game A juga main Game B, maka B direkomendasikan.',
+    basis:'Korelasi Pearson antar kolom game pada matriks user-item (implicit_rating = log1p(jam bermain)).',
+    formula:'corrwith(game_target) → sort by correlation coeff', p:.133, r:.133 },
+  ucf:{ name:'👤 User-Based CF', color:'#7B5CE7', bg:'#F3F0FF',
+    desc:'Mencari pengguna lain yang seleranya paling mirip, lalu merekomendasikan game yang mereka sukai tapi belum kamu mainkan.',
+    basis:'Cosine similarity antar pengguna → ambil 20 tetangga terdekat → rekomendasikan game mereka.',
+    formula:'similar_users = top-20 cosine_sim[user] → avg_rating', p:.127, r:.167 },
+  hyb:{ name:'🔀 Hybrid (Weighted)', color:'#1A8F7E', bg:'#F0FAF8',
+    desc:'Menggabungkan kekuatan User-Based CF dan Content-Based Filtering. Kelemahan satu model ditutupi model lain.',
+    basis:'MinMax-normalized CF + CBF digabung dengan bobot α=0.8. Menghasilkan Recall@5 tertinggi (0.171).',
+    formula:'Score = 0.8×CF_norm + 0.2×CBF_norm', p:.147, r:.171 },
+};
+
+/* ══════════════════════════════════
+   RECOMMENDATION DATA
+══════════════════════════════════ */
+const RDATA = {
+  pop:[
+    {n:'Dota 2',s:4841,sl:'pemain',g:'Action · Free-to-Play · Valve',w:'Game dengan pemain terbanyak di dataset (4.841 unik) — skor popularitas gabungan tertinggi.'},
+    {n:'Counter-Strike: Global Offensive',s:1377,sl:'pemain',g:'Action · Free-to-Play · Valve',w:'Skor tinggi berkat 2.64 juta positive ratings meski pemain di dataset lebih sedikit.'},
+    {n:'Team Fortress 2',s:2323,sl:'pemain',g:'Action · Free-to-Play · Valve',w:'2.323 pemain unik dengan rata-rata playtime tinggi secara konsisten.'},
+    {n:"Garry's Mod",s:666,sl:'pemain',g:'Sandbox · $9.99 · Facepunch Studios',w:'Positive ratings tertinggi ke-4, menunjukkan kepuasan pengguna sangat tinggi.'},
+    {n:'Left 4 Dead 2',s:801,sl:'pemain',g:'Action · $9.99 · Valve',w:'Popularitas stabil dengan engagement pengguna yang konsisten tinggi.'},
+    {n:'Unturned',s:1069,sl:'pemain',g:'Survival · Free-to-Play',w:'Game gratis dengan basis pemain besar mendorong skor popularitas.'},
+    {n:'Terraria',s:712,sl:'pemain',g:'Adventure · $9.99',w:'Rating sangat positif dan rata-rata jam bermain yang panjang.'},
+    {n:'Warframe',s:689,sl:'pemain',g:'Action · Free-to-Play · Digital Extremes',w:'Free-to-play dengan komunitas aktif besar dan engagement tinggi.'},
+    {n:'Robocraft',s:634,sl:'pemain',g:'Action · Free-to-Play · Freejam',w:'Game gratis populer dengan banyak pengguna aktif di dataset.'},
+    {n:'Payday 2',s:601,sl:'pemain',g:'Action · $9.99 · Overkill Software',w:'Co-op action terpopuler berdasarkan skor gabungan player count + rating.'},
+  ],
+  cbf_portal2:[
+    {n:'Portal',s:.415,sl:'similarity',g:'Puzzle · Valve',w:'Similarity tertinggi — genre Action, developer Valve, dan semua tags Puzzle identik dengan Portal 2.'},
+    {n:'Left 4 Dead 2',s:.382,sl:'similarity',g:'Action · Valve',w:'Co-op Action dari Valve — banyak steamspy_tags yang overlap: Action, Co-op, First-Person.'},
+    {n:'Alien Swarm',s:.380,sl:'similarity',g:'Action · Free · Valve',w:'Developer dan publisher identik, genre Action, tags Co-op sangat mirip Portal 2.'},
+    {n:'Half-Life 2',s:.365,sl:'similarity',g:'Action · Valve',w:'FPS Action dari Valve dengan engine Source yang sama, banyak tag overlap.'},
+    {n:'Counter-Strike',s:.342,sl:'similarity',g:'Action · Valve',w:'Action Valve dengan berbagai steamspy_tags yang sama: Action, FPS, Multiplayer.'},
+    {n:'Left 4 Dead',s:.332,sl:'similarity',g:'Action · Valve',w:'Prekuel L4D2 — genre dan developer sama persis, tags co-op identik.'},
+    {n:"Garry's Mod",s:.321,sl:'similarity',g:'Sandbox · Facepunch',w:'Berbasis Source Engine Valve — tags Action, Sandbox overlap signifikan.'},
+    {n:'Team Fortress 2',s:.301,sl:'similarity',g:'Action · Free · Valve',w:'Shooter Valve — tags Action, Multiplayer, First-Person sangat mirip.'},
+    {n:'Killing Floor 2',s:.290,sl:'similarity',g:'Action · Tripwire',w:'Co-op FPS dengan tags horror dan action yang overlap dengan Portal 2.'},
+    {n:'PAYDAY 2',s:.277,sl:'similarity',g:'Action · Overkill',w:'Co-op action shooter — tags Co-op, Action, First-Person sangat mirip.'},
+  ],
+  cbf_dota2:[
+    {n:'Team Fortress 2',s:.547,sl:'similarity',g:'Action · Free · Valve',w:'Free-to-play competitive Valve — tags Action, Multiplayer, Free-to-Play overlap tinggi.'},
+    {n:'Prime World',s:.534,sl:'similarity',g:'Strategy · Nival',w:'MOBA Strategy — genre dan steamspy_tags sangat mirip Dota 2: MOBA, Strategy, Multiplayer.'},
+    {n:'Alien Swarm',s:.460,sl:'similarity',g:'Action · Free · Valve',w:'Action Free-to-Play Valve — soup developer dan publisher identik.'},
+    {n:'Warframe',s:.412,sl:'similarity',g:'Action · Free · Digital Extremes',w:'Free-to-play action dengan tags Free-to-Play, Co-op yang overlap kuat.'},
+    {n:'Smite',s:.399,sl:'similarity',g:'Action · Hi-Rez Studios',w:'MOBA genre dengan tags competitive, multiplayer sangat overlap dengan Dota 2.'},
+    {n:'Robocraft',s:.374,sl:'similarity',g:'Action · Free · Freejam',w:'Free-to-play competitive — tags Indie, Action, Free-to-Play overlap.'},
+    {n:'Trove',s:.362,sl:'similarity',g:'Action RPG · Trion Worlds',w:'Free-to-play MMO Action — tags overlapping kuat dengan Dota 2.'},
+    {n:'Loadout',s:.350,sl:'similarity',g:'Action · Edge of Reality',w:'Free-to-play shooter dengan tags competitive yang mirip.'},
+    {n:'Path of Exile',s:.339,sl:'similarity',g:'Action RPG · Grinding Gear',w:'Free-to-play Action RPG — berbagi banyak steamspy_tags.'},
+    {n:'TERA',s:.327,sl:'similarity',g:'RPG · En Masse Entertainment',w:'Free-to-play MMO Action dengan tags co-op dan competitive yang overlap.'},
+  ],
+  cbf_witcher3:[
+    {n:'The Witcher® 2',s:.681,sl:'similarity',g:'RPG · CD Projekt RED',w:'Similarity tertinggi — genre RPG, developer, publisher, dan semua tags identik persis.'},
+    {n:'The Witcher Adventure Game',s:.573,sl:'similarity',g:'RPG · CD Projekt RED',w:'Spin-off seri Witcher — developer dan publisher sama persis, tags RPG identik.'},
+    {n:'The Elder Scrolls V: Skyrim',s:.178,sl:'similarity',g:'RPG · Bethesda',w:'RPG open world — tags Singleplayer, RPG, Open World, Fantasy sama.'},
+    {n:'Dragon Age: Origins',s:.162,sl:'similarity',g:'RPG · BioWare',w:'RPG Barat dengan tags Fantasy, Story-Rich, Singleplayer yang mirip.'},
+    {n:'Dark Souls II',s:.150,sl:'similarity',g:'Action RPG · FromSoftware',w:'Action RPG Singleplayer — tags Action, RPG, Difficult overlap.'},
+    {n:'Divinity: Original Sin',s:.139,sl:'similarity',g:'RPG · Larian Studios',w:'RPG dengan tags Strategy, Singleplayer, Fantasy yang sama.'},
+    {n:'Dragon Age: Inquisition',s:.128,sl:'similarity',g:'RPG · BioWare',w:'RPG Singleplayer BioWare — genre dan style gameplay mirip.'},
+    {n:'Kingdom Come: Deliverance',s:.117,sl:'similarity',g:'RPG · Warhorse Studios',w:'Historical RPG open world — tags Singleplayer, RPG, Open World sama.'},
+    {n:'Mass Effect 2',s:.105,sl:'similarity',g:'RPG · BioWare',w:'RPG Singleplayer BioWare dengan elemen aksi yang mirip.'},
+    {n:'Pillars of Eternity',s:.094,sl:'similarity',g:'RPG · Obsidian Entertainment',w:'RPG Fantasy Singleplayer — soup genre RPG sangat relevan.'},
+  ],
+  cbf_csgo:[
+    {n:'Counter-Strike',s:.723,sl:'similarity',g:'Action · Valve',w:'Prekursor langsung CS:GO — genre, developer, publisher, dan semua tags identik.'},
+    {n:'Team Fortress 2',s:.689,sl:'similarity',g:'Action · Free · Valve',w:'Competitive FPS Valve — tags Action, Multiplayer, FPS, Free-to-Play overlap tinggi.'},
+    {n:'Alien Swarm',s:.544,sl:'similarity',g:'Action · Free · Valve',w:'Action Free-to-Play Valve — developer dan publisher identik.'},
+    {n:'Half-Life 2',s:.499,sl:'similarity',g:'Action · Valve',w:'FPS Action Valve dengan engine dan tags yang sangat overlap.'},
+    {n:'Portal 2',s:.412,sl:'similarity',g:'Puzzle · Valve',w:'Puzzle Action Valve — banyak tags overlapping meski genre berbeda.'},
+    {n:"Garry's Mod",s:.388,sl:'similarity',g:'Sandbox · Facepunch',w:'Source Engine Valve — tags Action overlap dan developer terhubung.'},
+    {n:'Insurgency',s:.365,sl:'similarity',g:'Action · New World Interactive',w:'Military FPS — tags Action, FPS, Multiplayer, Tactical overlap tinggi.'},
+    {n:'PAYDAY 2',s:.342,sl:'similarity',g:'Action · Overkill',w:'Co-op action shooter — tags FPS, Action, Co-op sangat mirip.'},
+    {n:'Arma 3',s:.321,sl:'similarity',g:'Action · Bohemia Interactive',w:'Military simulation — tags Action, Military, Tactical overlap.'},
+    {n:'Killing Floor 2',s:.300,sl:'similarity',g:'Action · Tripwire',w:'Co-op FPS action — banyak tags genre yang sama dengan CS:GO.'},
+  ],
+  cbf_l4d2:[
+    {n:'Left 4 Dead',s:.891,sl:'similarity',g:'Action · Valve',w:'Similarity sangat tinggi — satu seri, developer, publisher, genre, dan semua tags identik.'},
+    {n:'Alien Swarm',s:.556,sl:'similarity',g:'Action · Free · Valve',w:'Co-op Action Valve — soup sangat mirip L4D2.'},
+    {n:'Portal 2',s:.382,sl:'similarity',g:'Puzzle · Valve',w:'Co-op Valve game — tags co-op overlap kuat.'},
+    {n:'Half-Life 2',s:.312,sl:'similarity',g:'Action · Valve',w:'FPS Action Valve dengan engine Source yang sama.'},
+    {n:'Team Fortress 2',s:.298,sl:'similarity',g:'Action · Free · Valve',w:'Multiplayer Action Valve — tags co-op dan action sangat mirip.'},
+    {n:'CS:GO',s:.271,sl:'similarity',g:'Action · Free · Valve',w:'Competitive FPS Valve — tags Action, Multiplayer, FPS overlap.'},
+    {n:'Killing Floor 2',s:.254,sl:'similarity',g:'Action · Tripwire',w:'Co-op zombie shooter — genre dan tags survival/horror sangat mirip.'},
+    {n:'PAYDAY 2',s:.238,sl:'similarity',g:'Action · Overkill',w:'Co-op action — tags co-op, action, first-person overlap.'},
+    {n:"Garry's Mod",s:.224,sl:'similarity',g:'Sandbox · Facepunch',w:'Sandbox Action berbasis Source Engine — tags co-op terhubung.'},
+    {n:'Insurgency',s:.211,sl:'similarity',g:'Action · New World Interactive',w:'Co-op military FPS — tags Tactical, Action, Co-op overlap.'},
+  ],
+  cbf_tf2:[
+    {n:'Counter-Strike: Global Offensive',s:.678,sl:'similarity',g:'Action · Free · Valve',w:'Competitive FPS Valve — tags Action, Multiplayer, FPS, Free-to-Play overlap sangat tinggi.'},
+    {n:'Dota 2',s:.547,sl:'similarity',g:'Strategy · Free · Valve',w:'Free-to-play competitive Valve — developer/publisher identik, banyak tags overlap.'},
+    {n:'Alien Swarm',s:.498,sl:'similarity',g:'Action · Free · Valve',w:'Action Free-to-Play Valve — soup developer dan publisher identik.'},
+    {n:'Portal 2',s:.342,sl:'similarity',g:'Puzzle · Valve',w:'Co-op Action Valve — tags Action, Co-op, Multiplayer overlap.'},
+    {n:'Left 4 Dead 2',s:.318,sl:'similarity',g:'Action · Valve',w:'Co-op Action Valve — tags Action, Multiplayer, Co-op sangat mirip.'},
+    {n:'Half-Life 2',s:.287,sl:'similarity',g:'Action · Valve',w:'Action FPS Valve dengan engine Source yang sama.'},
+    {n:'Warframe',s:.265,sl:'similarity',g:'Action · Free · Digital Extremes',w:'Free-to-play Action — tags Free-to-Play, Action, Co-op overlap.'},
+    {n:'Robocraft',s:.243,sl:'similarity',g:'Action · Free · Freejam',w:'Free-to-play competitive — tags Free-to-Play, Action, Multiplayer mirip.'},
+    {n:'Smite',s:.231,sl:'similarity',g:'Action · Hi-Rez Studios',w:'Free-to-play competitive — banyak tags yang overlap dengan TF2.'},
+    {n:"Garry's Mod",s:.212,sl:'similarity',g:'Sandbox · Facepunch',w:'Sandbox Action berbasis Source Engine Valve yang sama.'},
+  ],
+  icf_portal2:[
+    {n:'Portal',s:.517,sl:'korelasi',g:'Puzzle · Valve',w:'Korelasi tertinggi — hampir semua pengguna yang main Portal 2 juga main Portal.'},
+    {n:'Half-Life 2',s:.332,sl:'korelasi',g:'Action · Valve',w:'Sering dimainkan bersamaan oleh pengguna yang sama dengan Portal 2.'},
+    {n:'Left 4 Dead 2',s:.322,sl:'korelasi',g:'Action · Valve',w:'Pola playtime berkorelasi kuat — banyak yang main keduanya berbarengan.'},
+    {n:'Borderlands 2',s:.319,sl:'korelasi',g:'Action RPG · Gearbox',w:'User yang main Portal 2 sangat sering juga memiliki Borderlands 2.'},
+    {n:'Half-Life 2: Episode Two',s:.298,sl:'korelasi',g:'Action · Valve',w:'Seri Valve yang sering ada bersamaan di library yang sama.'},
+    {n:"Garry's Mod",s:.287,sl:'korelasi',g:'Sandbox · Facepunch',w:"Pengguna Portal 2 banyak yang juga aktif main Garry's Mod."},
+    {n:'Team Fortress 2',s:.275,sl:'korelasi',g:'Action · Free · Valve',w:'Sering ada dalam library pengguna yang sama dengan Portal 2.'},
+    {n:'Terraria',s:.264,sl:'korelasi',g:'Adventure · $9.99',w:'Pola bermain berkorelasi moderat dengan Portal 2.'},
+    {n:'Counter-Strike: Global Offensive',s:.252,sl:'korelasi',g:'Action · Free · Valve',w:'Banyak pengguna Portal 2 yang juga punya CS:GO di library.'},
+    {n:'Dota 2',s:.241,sl:'korelasi',g:'Strategy · Free · Valve',w:'Korelasi playtime dengan Portal 2 lebih tinggi dari rata-rata.'},
+  ],
+  icf_dota2:[
+    {n:'Team Fortress 2',s:.634,sl:'korelasi',g:'Action · Free · Valve',w:'Pasangan klasik — pemain Dota 2 hampir pasti juga punya TF2.'},
+    {n:'CS:GO',s:.589,sl:'korelasi',g:'Action · Free · Valve',w:'Kombinasi paling umum di Steam — CS:GO dan Dota 2 selalu berdampingan.'},
+    {n:'Warframe',s:.412,sl:'korelasi',g:'Action · Free · Digital Extremes',w:'Free-to-play action — pengguna Dota 2 sering berganti main Warframe.'},
+    {n:"Garry's Mod",s:.387,sl:'korelasi',g:'Sandbox · Facepunch',w:"Pola playtime berkorelasi signifikan antara Dota 2 dan Garry's Mod."},
+    {n:'Terraria',s:.354,sl:'korelasi',g:'Adventure · $9.99',w:'Banyak pemain Dota 2 yang juga aktif bermain Terraria.'},
+    {n:'Unturned',s:.312,sl:'korelasi',g:'Survival · Free',w:'Free-to-play survival yang sering dimainkan bersama Dota 2.'},
+    {n:'Robocraft',s:.287,sl:'korelasi',g:'Action · Free · Freejam',w:'Korelasi bermain bersama Dota 2 di atas rata-rata.'},
+    {n:'PAYDAY 2',s:.265,sl:'korelasi',g:'Action · $9.99 · Overkill',w:'Pengguna Dota 2 cukup sering memiliki PAYDAY 2 di library.'},
+    {n:'Rust',s:.244,sl:'korelasi',g:'Survival · $19.99 · Facepunch',w:'Survival game yang berkorelasi dengan pola bermain Dota 2.'},
+    {n:"Sid Meier's Civilization V",s:.228,sl:'korelasi',g:'Strategy · $29.99 · Firaxis',w:'Strategy game yang sering ada di library bersama Dota 2.'},
+  ],
+  icf_l4d2:[
+    {n:'Left 4 Dead',s:.789,sl:'korelasi',g:'Action · Valve',w:'Korelasi tertinggi — hampir semua pengguna L4D2 juga main L4D1.'},
+    {n:'Portal 2',s:.445,sl:'korelasi',g:'Puzzle · Valve',w:'Co-op Valve yang sering dimainkan bersama L4D2.'},
+    {n:'Team Fortress 2',s:.398,sl:'korelasi',g:'Action · Free · Valve',w:'Valve multiplayer — berkorelasi kuat dalam library pengguna yang sama.'},
+    {n:"Garry's Mod",s:.367,sl:'korelasi',g:'Sandbox · Facepunch',w:'Source engine games yang sering dimainkan bersama.'},
+    {n:'Half-Life 2',s:.341,sl:'korelasi',g:'Action · Valve',w:'FPS Valve klasik yang sering ada bersama L4D2 dalam library.'},
+    {n:'Counter-Strike: Global Offensive',s:.318,sl:'korelasi',g:'Action · Free · Valve',w:'Competitive FPS yang sering ada di library yang sama.'},
+    {n:'Killing Floor 2',s:.289,sl:'korelasi',g:'Action · Tripwire',w:'Co-op zombie FPS — pola bermain berkorelasi dengan L4D2.'},
+    {n:'Borderlands 2',s:.271,sl:'korelasi',g:'Action RPG · Gearbox',w:'Co-op shooter yang sering dimainkan bergantian dengan L4D2.'},
+    {n:'Payday 2',s:.254,sl:'korelasi',g:'Action · Overkill',w:'Co-op heist game — pattern bermain berkorelasi dengan L4D2.'},
+    {n:'Portal',s:.238,sl:'korelasi',g:'Puzzle · Valve',w:'Valve puzzle game yang sering ada di library bersama L4D2.'},
+  ],
+  ucf_5250:[
+    {n:'PAYDAY 2',s:4.489,sl:'avg rating',g:'Action · $9.99 · Overkill',w:'20 user terdekat user #5250 sangat menyukai game ini — rata-rata implicit rating tertinggi (4.489).'},
+    {n:'Tabletop Simulator',s:4.078,sl:'avg rating',g:'Simulation · $19.99',w:'Game casual/party yang sering dimainkan user dengan profil serupa kasual.'},
+    {n:'Left 4 Dead 2',s:4.060,sl:'avg rating',g:'Action · $9.99 · Valve',w:'Co-op FPS populer di antara user dengan pola bermain mirip user #5250.'},
+    {n:'Never Alone (Kisima Ingitchuna)',s:4.025,sl:'avg rating',g:'Adventure · E-Line Media',w:'Game indie yang disukai pengguna dengan preferensi mirip user #5250.'},
+    {n:'Robocraft',s:3.401,sl:'avg rating',g:'Action · Free · Freejam',w:'User dengan selera serupa banyak yang menikmati Robocraft secara aktif.'},
+    {n:'Counter-Strike: Global Offensive',s:3.288,sl:'avg rating',g:'Action · Free · Valve',w:'FPS kompetitif yang direkomendasikan dari 20 nearest neighbor user ini.'},
+    {n:'Team Fortress 2',s:3.154,sl:'avg rating',g:'Action · Free · Valve',w:'Banyak nearest neighbor user #5250 yang aktif main TF2.'},
+    {n:'Terraria',s:2.998,sl:'avg rating',g:'Adventure · $9.99',w:'Adventure game yang populer di kalangan user dengan selera serupa.'},
+    {n:"Garry's Mod",s:2.876,sl:'avg rating',g:'Sandbox · $9.99 · Facepunch',w:'Sandbox kreatif yang disukai pengguna dengan profil mirip user ini.'},
+    {n:'Portal 2',s:2.751,sl:'avg rating',g:'Puzzle · $9.99 · Valve',w:'Puzzle co-op Valve yang direkomendasikan dari tetangga terdekat.'},
+  ],
+  ucf_active:[
+    {n:'The Binding of Isaac: Rebirth',s:5.717,sl:'avg rating',g:'Indie · $14.99',w:'Tetangga terdekat user aktif ini sangat menyukai game ini — rata-rata tertinggi (5.717).'},
+    {n:'Champions Online',s:5.371,sl:'avg rating',g:'Action RPG · Free · Cryptic',w:'MMO action yang dinikmati pengguna dengan pola bermain serupa (aktif).'},
+    {n:'Arma 3',s:4.543,sl:'avg rating',g:'Action · $29.99 · Bohemia',w:'Military simulation populer di antara nearest neighbor user aktif ini.'},
+    {n:'DARK SOULS™ II: Scholar',s:4.504,sl:'avg rating',g:'RPG · $39.99 · FromSoftware',w:'Game challenging yang disukai user dengan jam bermain sangat tinggi.'},
+    {n:'The Witcher® 3: Wild Hunt',s:4.446,sl:'avg rating',g:'RPG · $39.99 · CD Projekt RED',w:'RPG open world yang direkomendasikan dari 20 tetangga terdekat.'},
+    {n:'The Elder Scrolls V: Skyrim',s:4.313,sl:'avg rating',g:'RPG · $19.99 · Bethesda',w:'Open world RPG sangat populer di kalangan user aktif serupa.'},
+    {n:'Fallout 4',s:4.188,sl:'avg rating',g:'RPG · $29.99 · Bethesda',w:'RPG post-apocalyptic banyak dimainkan user dengan profil mirip.'},
+    {n:'GTA V',s:3.954,sl:'avg rating',g:'Action · $29.99 · Rockstar',w:'Open world action yang direkomendasikan dari nearest neighbor user aktif.'},
+    {n:'Terraria',s:3.822,sl:'avg rating',g:'Adventure · $9.99',w:'Survival adventure yang disukai pengguna dengan pola bermain serupa.'},
+    {n:"Garry's Mod",s:3.695,sl:'avg rating',g:'Sandbox · $9.99 · Facepunch',w:'Sandbox kreatif populer di antara user aktif nearest neighbor.'},
+  ],
+  ucf_moderate:[
+    {n:'Counter-Strike: Source',s:4.212,sl:'avg rating',g:'Action · Valve',w:'User dengan pola bermain kasual-menengah sering main CS:Source bersama TF2.'},
+    {n:"Garry's Mod",s:4.087,sl:'avg rating',g:'Sandbox · $9.99 · Facepunch',w:'Nearest neighbor user #151603712 sangat aktif di Garry\'s Mod.'},
+    {n:'Payday 2',s:3.876,sl:'avg rating',g:'Action · $9.99 · Overkill',w:'Co-op heist yang populer di antara user dengan pola bermain serupa.'},
+    {n:'Portal 2',s:3.654,sl:'avg rating',g:'Puzzle · $9.99 · Valve',w:'Puzzle co-op Valve yang disukai pengguna dengan profil moderate gamer.'},
+    {n:'Insurgency',s:3.421,sl:'avg rating',g:'Action · New World Interactive',w:'FPS taktis yang populer di kalangan user moderate dengan selera FPS.'},
+    {n:'Half-Life 2',s:3.254,sl:'avg rating',g:'Action · Valve',w:'FPS Valve klasik yang direkomendasikan dari 20 nearest neighbor.'},
+    {n:'Killing Floor 2',s:3.018,sl:'avg rating',g:'Action · Tripwire',w:'Co-op zombie shooter yang sering ada di library pengguna serupa.'},
+    {n:'Dota 2',s:2.876,sl:'avg rating',g:'Strategy · Free · Valve',w:'MOBA populer yang banyak dimainkan oleh nearest neighbor user ini.'},
+    {n:'Rust',s:2.712,sl:'avg rating',g:'Survival · $19.99 · Facepunch',w:'Survival game yang disukai pengguna dengan jam bermain menengah.'},
+    {n:'Borderlands 2',s:2.589,sl:'avg rating',g:'Action RPG · Gearbox',w:'Co-op RPG shooter direkomendasikan dari tetangga terdekat.'},
+  ],
+  ucf_cold:[
+    {n:'Dota 2',s:4.841,sl:'avg rating',g:'Strategy · Free · Valve',w:'Untuk user baru, sistem fallback ke popularitas — Dota 2 paling banyak dimainkan.'},
+    {n:'Counter-Strike: Global Offensive',s:4.312,sl:'avg rating',g:'Action · Free · Valve',w:'Game gratis populer yang direkomendasikan untuk user dengan riwayat minimal.'},
+    {n:'Team Fortress 2',s:4.187,sl:'avg rating',g:'Action · Free · Valve',w:'Free-to-play populer sebagai rekomendasi default untuk cold start user.'},
+    {n:'Warframe',s:3.954,sl:'avg rating',g:'Action · Free · Digital Extremes',w:'Free-to-play action untuk user baru yang belum punya banyak riwayat bermain.'},
+    {n:'Unturned',s:3.712,sl:'avg rating',g:'Survival · Free',w:'Game gratis survival yang direkomendasikan untuk pengguna baru.'},
+    {n:'Robocraft',s:3.541,sl:'avg rating',g:'Action · Free · Freejam',w:'Free-to-play kompetitif untuk user dengan data terbatas.'},
+    {n:'Path of Exile',s:3.287,sl:'avg rating',g:'Action RPG · Free · Grinding Gear',w:'RPG gratis populer di kalangan pengguna baru Steam.'},
+    {n:'Trove',s:3.112,sl:'avg rating',g:'Action RPG · Free · Trion Worlds',w:'MMO Action gratis sebagai rekomendasi safe untuk cold start user.'},
+    {n:'Smite',s:2.987,sl:'avg rating',g:'Action · Free · Hi-Rez Studios',w:'MOBA gratis yang populer dan cocok untuk user baru.'},
+    {n:'Champions Online',s:2.845,sl:'avg rating',g:'Action RPG · Free · Cryptic Studios',w:'MMO gratis untuk pengguna baru yang belum punya preferensi jelas.'},
+  ],
+  hyb_5250:[
+    {n:'Prison Architect',s:.834,sl:'hybrid score',g:'Simulation · $29.99 · Introversion',w:'CBF dominan (cbf=1.000, cf=0.168) — konten game ini sangat relevan dengan profil user #5250 (Cities: Skylines fan).'},
+    {n:'Banished',s:.416,sl:'hybrid score',g:'Strategy · $19.99 · Shining Rock',w:'Murni dari konten (cf=0.000) — genre city-builder/strategy cocok dengan riwayat bermain user ini.'},
+    {n:'Tabletop Simulator',s:.374,sl:'hybrid score',g:'Simulation · $19.99',w:'CF kuat (0.906) + CBF support — pola user dan konten sama-sama mendukung rekomendasi ini.'},
+    {n:'Robocraft',s:.370,sl:'hybrid score',g:'Action · Free · Freejam',w:'CF dominan (0.752) — banyak user serupa main Robocraft, konten juga relevan.'},
+    {n:'Omerta - City of Gangsters',s:.350,sl:'hybrid score',g:'Strategy · $9.99 · Kalypso',w:'Skor CF dan CBF seimbang (0.282/0.368) — rekomendasi well-rounded dari dua pendekatan.'},
+    {n:'Crusader Kings II',s:.322,sl:'hybrid score',g:'Strategy · Free · Paradox',w:'Strategy game didukung baik pola user maupun kemiripan konten simulasi.'},
+    {n:'Civilization V',s:.307,sl:'hybrid score',g:'Strategy · $29.99 · Firaxis',w:'4X Strategy — skor hybrid seimbang dari kedua komponen model.'},
+    {n:'Stardew Valley',s:.289,sl:'hybrid score',g:'Simulation · $14.99 · ConcernedApe',w:'Indie simulation farming yang didukung analisis pola dan konten.'},
+    {n:'RimWorld',s:.274,sl:'hybrid score',g:'Strategy · $34.99 · Ludeon Studios',w:'Colony management yang cocok berdasarkan analisis hybrid user ini.'},
+    {n:'Anno 1404',s:.260,sl:'hybrid score',g:'Strategy · $14.99 · Ubisoft',w:'City-builder strategy relevan berdasarkan scoring gabungan CF+CBF.'},
+  ],
+  hyb_active:[
+    {n:'The Witcher® 3: Wild Hunt',s:.812,sl:'hybrid score',g:'RPG · CD Projekt RED',w:'CF dan CBF sama-sama tinggi — RPG open world sempurna untuk user aktif dengan 987 jam di Witcher 3.'},
+    {n:'Dark Souls III',s:.756,sl:'hybrid score',g:'RPG · FromSoftware',w:'Skor hybrid sangat tinggi — cocok berdasarkan pola nearest neighbor dan konten RPG challenging.'},
+    {n:'Fallout 4',s:.698,sl:'hybrid score',g:'RPG · Bethesda',w:'Open world RPG yang didukung kuat oleh pola user aktif ini.'},
+    {n:'Skyrim Special Edition',s:.643,sl:'hybrid score',g:'RPG · Bethesda',w:'RPG terbukti cocok untuk user dengan jam bermain sangat tinggi.'},
+    {n:'Divinity: Original Sin 2',s:.587,sl:'hybrid score',g:'RPG · Larian Studios',w:'RPG tactical — skor hybrid tinggi untuk user aktif dengan preferensi RPG.'},
+    {n:'Monster Hunter: World',s:.534,sl:'hybrid score',g:'Action RPG · Capcom',w:'Action RPG yang didukung pola nearest neighbor user aktif ini.'},
+    {n:'Sekiro: Shadows Die Twice',s:.489,sl:'hybrid score',g:'Action · FromSoftware',w:'Action challenging cocok untuk user intense gamer dengan Arma 3 1876 jam.'},
+    {n:'Elden Ring',s:.445,sl:'hybrid score',g:'RPG · FromSoftware',w:'Soulslike — sangat relevan untuk user dengan profil high-engagement aktif.'},
+    {n:"Baldur's Gate 3",s:.401,sl:'hybrid score',g:'RPG · Larian Studios',w:'RPG epic yang cocok berdasarkan analisis hybrid model untuk profil ini.'},
+    {n:'Cyberpunk 2077',s:.367,sl:'hybrid score',g:'RPG · CD Projekt RED',w:'Open world RPG relevan untuk profil user aktif ini.'},
+  ],
+  hyb_moderate:[
+    {n:'PAYDAY 2',s:.712,sl:'hybrid score',g:'Action · $9.99 · Overkill',w:'CF kuat dari nearest neighbor + CBF support — cocok untuk moderate gamer dengan TF2/L4D2 background.'},
+    {n:'Portal 2',s:.654,sl:'hybrid score',g:'Puzzle · $9.99 · Valve',w:'Valve game yang sangat relevan berdasarkan pola bermain dan konten.'},
+    {n:'Insurgency',s:.589,sl:'hybrid score',g:'Action · New World Interactive',w:'FPS taktis dengan skor hybrid tinggi berdasarkan library game yang sudah dimiliki.'},
+    {n:'Counter-Strike: Source',s:.534,sl:'hybrid score',g:'Action · Valve',w:'Seri CS yang relevan berdasarkan analisis pola dan konten untuk user ini.'},
+    {n:'Dota 2',s:.498,sl:'hybrid score',g:'Strategy · Free · Valve',w:'MOBA populer yang didukung pola bermain dan konten CF + CBF.'},
+    {n:'Killing Floor 2',s:.445,sl:'hybrid score',g:'Action · Tripwire',w:'Co-op zombie shooter relevan untuk moderate gamer dengan background L4D2.'},
+    {n:'Borderlands 2',s:.412,sl:'hybrid score',g:'Action RPG · Gearbox',w:'Co-op RPG shooter yang cocok berdasarkan analisis hybrid.'},
+    {n:'Rust',s:.378,sl:'hybrid score',g:'Survival · $19.99 · Facepunch',w:'Survival game yang relevan untuk profil moderate gamer ini.'},
+    {n:'Half-Life 2',s:.354,sl:'hybrid score',g:'Action · Valve',w:'FPS Valve klasik yang sangat relevan berdasarkan kedua komponen model.'},
+    {n:'Arma 3',s:.321,sl:'hybrid score',g:'Action · Bohemia Interactive',w:'Military action yang relevan untuk moderate gamer dengan pola FPS.'},
+  ],
+  hyb_cold:[
+    {n:'Dota 2',s:.734,sl:'hybrid score',g:'Strategy · Free · Valve',w:'Cold start user — CBF dari game yang sudah dimainkan (Dota 2) + popularity score tinggi.'},
+    {n:'Team Fortress 2',s:.698,sl:'hybrid score',g:'Action · Free · Valve',w:'Sangat relevan secara konten + popularitas tinggi untuk user baru.'},
+    {n:'Counter-Strike: Global Offensive',s:.612,sl:'hybrid score',g:'Action · Free · Valve',w:'Hybrid score tinggi berkat kemiripan konten + popularitas game ini.'},
+    {n:'Warframe',s:.534,sl:'hybrid score',g:'Action · Free · Digital Extremes',w:'Free-to-play action yang relevan dari sisi konten dan popularitas.'},
+    {n:'Path of Exile',s:.487,sl:'hybrid score',g:'Action RPG · Free · Grinding Gear',w:'RPG gratis dengan skor hybrid kompetitif untuk cold start user.'},
+    {n:'Unturned',s:.445,sl:'hybrid score',g:'Survival · Free',w:'Survival gratis yang relevan berdasarkan analisis hybrid untuk user baru.'},
+    {n:'Robocraft',s:.412,sl:'hybrid score',g:'Action · Free · Freejam',w:'Competitive free-to-play dengan skor hybrid yang baik untuk pemula.'},
+    {n:'Smite',s:.378,sl:'hybrid score',g:'Action · Free · Hi-Rez Studios',w:'MOBA gratis yang relevan secara konten untuk user dengan data terbatas.'},
+    {n:'Trove',s:.345,sl:'hybrid score',g:'Action RPG · Free · Trion Worlds',w:'MMO Action gratis dengan skor hybrid moderate untuk cold start.'},
+    {n:'Alien Swarm',s:.312,sl:'hybrid score',g:'Action · Free · Valve',w:'Co-op Action gratis Valve — relevan berdasarkan konten dan pola populer.'},
+  ],
+};
+
+/* ══════════════════════════════════
+   EVAL DATA
+══════════════════════════════════ */
+const EVAL=[
+  {id:'pop', name:'🔥 Popularity',    p:.167,r:.160,c:'#E09B1A',best:false},
+  {id:'icf', name:'📦 Item-Based CF', p:.133,r:.133,c:'#1A8F7E',best:false},
+  {id:'ucf', name:'👤 User-Based CF', p:.127,r:.167,c:'#7B5CE7',best:false},
+  {id:'cbf', name:'🧩 Content-Based', p:.067,r:.060,c:'#3B8BF0',best:false},
+  {id:'hyb', name:'🔀 Hybrid',        p:.147,r:.171,c:'#1A8F7E',best:true},
+];
+
+/* ══════════════════════════════════
+   STATE
+══════════════════════════════════ */
+let curM='pop', chartsReady=false, curUser=null;
+
+
+/* ══════════════════════════════════
+   FLOW DIAGRAM UPDATER
+══════════════════════════════════ */
+function setFlowStep(step){
+  // step: 1=user loaded, 2=model selected, 3=prefs set, 4=results shown
+  const nodes = ['fn1','fn2','fn3','fn4'];
+  const arrows = ['fa1_el','fa2_el','fa3_el']; // not used directly
+  nodes.forEach((id,i)=>{
+    const el = document.getElementById(id);
+    if(!el) return;
+    const num = el.querySelector('.fn-num');
+    const colors = ['#1A8F7E','#3B8BF0','#7B5CE7','#E09B1A'];
+    if(i < step){
+      el.classList.add('done'); el.classList.remove('active');
+      if(num) num.style.background = '#1A8F7E';
+    } else if(i === step){
+      el.classList.add('active'); el.classList.remove('done');
+      if(num) num.style.background = colors[i];
+    } else {
+      el.classList.remove('active','done');
+      if(num) num.style.background = 'var(--muted)';
+    }
+  });
+  // arrows
+  for(let i=0;i<3;i++){
+    const arr = document.querySelectorAll('.flow-arr')[i];
+    if(arr) arr.classList.toggle('done', i < step);
+  }
+}
+
+/* ══════════════════════════════════
+   USER ID FUNCTIONS
+══════════════════════════════════ */
+function quickUser(uid, el){
+  document.getElementById('uid-fld').value = uid;
+  document.querySelectorAll('.uid-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  loadUser();
+}
+
+function loadUser(){
+  const uid = document.getElementById('uid-fld').value.trim();
+  if(!uid) return;
+
+  // sync chip highlight
+  document.querySelectorAll('.uid-chip').forEach(c=>{
+    const chipUid = c.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+    c.classList.toggle('active', chipUid === uid);
+  });
+
+  const u = USERS[uid];
+  const area = document.getElementById('user-area');
+
+  if(!u){
+    curUser = null;
+    area.innerHTML=`
+      <div class="user-banner" style="background:var(--peach-bg);border-color:rgba(244,114,75,.3)">
+        <div class="user-ava" style="background:linear-gradient(135deg,var(--peach),var(--peach-l))">?</div>
+        <div>
+          <div class="user-id-txt" style="color:var(--peach)">User #${uid}</div>
+          <div class="user-stats">Tidak ditemukan dalam dataset demo</div>
+          <span class="seg-pill seg-cold">❓ ID tidak dikenal</span>
+        </div>
+      </div>
+      <div style="font-size:12px;color:var(--mid);text-align:center;padding:10px;background:var(--bg2);border-radius:8px">
+        Gunakan contoh ID di atas: <strong>5250</strong>, <strong>62990992</strong>, <strong>151603712</strong>, atau <strong>12345678</strong>
+      </div>`;
+    return;
+  }
+
+  curUser = {uid, ...u};
+  const maxH = u.top5[0].h;
+
+  const gameItems = u.top5.map((g,i)=>{
+    const rkClass = i===0?'rk1':i===1?'rk2':i===2?'rk3':'rkx';
+    const pct = Math.round(g.h / maxH * 100);
+    const hStr = g.h >= 1000 ? (g.h/1000).toFixed(1)+'k' : g.h >= 100 ? Math.round(g.h).toString() : g.h.toFixed(1);
+    return `
+    <div class="tg" style="animation-delay:${i*.07}s">
+      <div class="tg-rk ${rkClass}">${i+1}</div>
+      <div class="tg-body">
+        <div class="tg-name">${g.n}</div>
+        <div class="tg-genre">${g.g}</div>
+        <div class="tg-bar-wrap"><div class="tg-bar" style="width:${pct}%"></div></div>
+      </div>
+      <div class="tg-right">
+        <div class="tg-hrs">${hStr}</div>
+        <div class="tg-lbl">jam</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  const totalStr = u.totalHours >= 1000 ? (u.totalHours/1000).toFixed(1)+'k' : u.totalHours;
+
+  setFlowStep(1);
+  area.innerHTML=`
+    <div class="user-banner">
+      <div class="user-ava" style="background:linear-gradient(135deg,var(--teal),var(--teal-l))">${u.emoji}</div>
+      <div style="flex:1">
+        <div class="user-id-txt" style="color:var(--teal)">User #${uid}</div>
+        <div class="user-stats">${u.totalGames} game · ${totalStr} jam total</div>
+        <span class="seg-pill ${u.segClass}">${u.segLabel}</span>
+      </div>
+    </div>
+    <div class="top5-card">
+      <div class="top5-hd">
+        <div class="top5-title">🏅 Top ${u.top5.length} Game by Playtime</div>
+        <div class="top5-sub">implicit_rating = log1p(hours)</div>
+      </div>
+      <div class="top5-list">${gameItems}</div>
+    </div>`;
+}
+
+/* ══════════════════════════════════
+   MODEL FUNCTIONS
+══════════════════════════════════ */
+function pickModel(m,el){
+  curM=m;
+  document.querySelectorAll('.mcard').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+  setFlowStep(2);
+  const info=MINFO[m];
+  document.getElementById('ex-title').textContent=info.name;
+  document.getElementById('ex-desc').textContent=info.desc;
+  ['pop','cbf','icf','ucf','hyb'].forEach(k=>{
+    const d=document.getElementById('in-'+k);
+    if(d) d.style.display= k===m?'block':'none';
+  });
+}
+
+function doAlpha(){
+  const v=document.getElementById('alpha-sl').value;
+  document.getElementById('alpha-show').textContent=(v/100).toFixed(2);
+  document.getElementById('alpha-sl').style.background=
+    `linear-gradient(to right,var(--teal) ${v}%,var(--bg2) ${v}%)`;
+}
+
+/* ══════════════════════════════════
+   RESOLVE KEY berdasarkan user segment
+══════════════════════════════════ */
+function resolveUserKey(model){
+  if(!curUser) return model==='ucf'?'ucf_5250':'hyb_5250';
+  const uid = curUser.uid;
+  const seg = curUser.segClass;
+  if(model==='ucf'){
+    if(uid==='62990992') return 'ucf_active';
+    if(uid==='151603712') return 'ucf_moderate';
+    if(seg==='seg-cold') return 'ucf_cold';
+    return 'ucf_5250';
+  }
+  if(model==='hyb'){
+    if(uid==='62990992') return 'hyb_active';
+    if(uid==='151603712') return 'hyb_moderate';
+    if(seg==='seg-cold') return 'hyb_cold';
+    return 'hyb_5250';
+  }
+  return model;
+}
+
+/* ══════════════════════════════════
+   RUN RECOMMENDATION
+══════════════════════════════════ */
+function runRec(){
+  const m=curM, n=parseInt(document.getElementById('topn').value);
+  const info=MINFO[m];
+  let key=m;
+
+  if(m==='cbf') key='cbf_'+document.getElementById('cbf-game').value;
+  else if(m==='icf') key='icf_'+document.getElementById('icf-game').value;
+  else if(m==='ucf') key=resolveUserKey('ucf');
+  else if(m==='hyb') key=resolveUserKey('hyb');
+
+  const rows=(RDATA[key]||[]).slice(0,n);
+  const maxS=rows.length?rows[0].s:1;
+  const userTag = curUser ? `User #${curUser.uid}` : '';
+
+  const fmt=s=>{
+    if(s>=100) return Math.round(s).toLocaleString();
+    return s.toFixed(3);
+  };
+
+  const rkClass=i=>i===0?'rk1':i===1?'rk2':i===2?'rk3':'rkx';
+
+  const items=rows.map((item,i)=>`
+    <div class="rec" style="animation-delay:${i*.07}s">
+      <div class="rec-rank ${rkClass(i)}">${i+1}</div>
+      <div class="rec-body">
+        <div class="rec-name">${item.n}</div>
+        <div class="rec-genre">${item.g}</div>
+        <div class="rec-why">${item.w}</div>
+        <div class="score-bar"><div class="score-bar-fill" style="width:${Math.round(item.s/maxS*100)}%;background:${info.color}"></div></div>
+      </div>
+      <div class="rec-score-col">
+        <div class="rec-score-num" style="color:${info.color}">${fmt(item.s)}</div>
+        <div class="rec-score-lbl">${item.sl}</div>
+      </div>
+    </div>`).join('');
+
+  setFlowStep(3);
+  document.getElementById('result-panel').innerHTML=`
+    <div class="result-banner" style="background:${info.bg};border-color:${info.color}33">
+      <div class="rbanner-ico">${{pop:'🔥',cbf:'🧩',icf:'📦',ucf:'👤',hyb:'🔀'}[m]}</div>
+      <div style="flex:1">
+        <div class="rbanner-title" style="color:${info.color}">${info.name}</div>
+        <div class="rbanner-basis">${info.basis}</div>
+        <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
+          <span class="formula-chip" style="background:${info.color}18;color:${info.color};font-size:11px;font-family:var(--mono)">${info.formula}</span>
+          ${userTag?`<span class="badge b-teal" style="font-size:11px">${userTag}</span>`:''}
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:800;color:var(--ink)">${rows.length} Game Direkomendasikan</div>
+      <div style="display:flex;gap:8px">
+        <span class="badge b-teal">P@5: ${info.p.toFixed(3)}</span>
+        <span class="badge b-sky">R@5: ${info.r.toFixed(3)}</span>
+      </div>
+    </div>
+    <div class="rec-list">${items}</div>`;
+}
+
+/* ══════════════════════════════════
+   EVAL
+══════════════════════════════════ */
+function buildEval(){
+  const maxR=Math.max(...EVAL.map(e=>e.r));
+  document.getElementById('eval-cards').innerHTML=EVAL.map(e=>`
+    <div class="eval-card ${e.best?'best':''}">
+      <div class="ev-name">${e.name}</div>
+      <div class="ev-metric"><div class="ev-lbl">Precision@5</div><div class="ev-num" style="color:${e.c}">${e.p.toFixed(3)}</div></div>
+      <div class="ev-metric"><div class="ev-lbl">Recall@5</div><div class="ev-num" style="color:${e.c}">${e.r.toFixed(3)}</div></div>
+      <div class="ev-bar"><div class="ev-bar-fill" style="width:${(e.r/maxR*100).toFixed(0)}%;background:${e.c}"></div></div>
+    </div>`).join('');
+}
+
+function buildCharts(){
+  if(chartsReady) return; chartsReady=true;
+  const ff='Nunito';
+  const tick={color:'#8FA3B4',font:{size:11,family:ff}};
+  const grid={color:'#DDE4EF'};
+  const cols=EVAL.map(e=>e.c);
+
+  new Chart(document.getElementById('eval-bar'),{
+    type:'bar',
+    data:{labels:EVAL.map(e=>e.name),datasets:[
+      {label:'Precision@5',data:EVAL.map(e=>e.p),backgroundColor:cols.map(c=>c+'BB'),borderColor:cols,borderWidth:2,borderRadius:6},
+      {label:'Recall@5',data:EVAL.map(e=>e.r),backgroundColor:cols.map(c=>c+'44'),borderColor:cols,borderWidth:2,borderRadius:6},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{family:ff,size:12},color:'#5A6E82'}}},
+      scales:{x:{ticks:tick,grid:{display:false}},y:{max:.22,ticks:tick,grid}}}
+  });
+
+  new Chart(document.getElementById('eval-radar'),{
+    type:'radar',
+    data:{labels:['Precision','Recall','Coverage','Cold Start','Kecepatan'],datasets:[
+      {label:'🔥 Popularity',    data:[7,6,10,9,10], backgroundColor:'rgba(224,155,26,.10)', borderColor:'#E09B1A', borderWidth:2, pointRadius:4, pointBackgroundColor:'#E09B1A'},
+      {label:'📦 Item-Based CF', data:[5,5,7,3,6],   backgroundColor:'rgba(26,143,126,.08)', borderColor:'#22B5A0', borderWidth:2, pointRadius:4, pointBackgroundColor:'#22B5A0'},
+      {label:'👤 User-Based CF', data:[5,7,7,3,4],   backgroundColor:'rgba(123,92,231,.08)', borderColor:'#7B5CE7', borderWidth:2, pointRadius:4, pointBackgroundColor:'#7B5CE7'},
+      {label:'🧩 Content-Based', data:[3,3,10,9,8],  backgroundColor:'rgba(59,139,240,.08)', borderColor:'#3B8BF0', borderWidth:2, pointRadius:4, pointBackgroundColor:'#3B8BF0'},
+      {label:'🔀 Hybrid ⭐',     data:[6,7,8,7,6],   backgroundColor:'rgba(26,143,126,.15)', borderColor:'#1A8F7E', borderWidth:2.5, pointRadius:5, pointBackgroundColor:'#1A8F7E'},
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{labels:{font:{family:ff,size:11},color:'#5A6E82',boxWidth:14,padding:12}}},
+      scales:{r:{ticks:{backdropColor:'transparent',color:'#8FA3B4',font:{size:9}},grid,angleLines:grid,
+        pointLabels:{font:{family:ff,size:11},color:'#2E3F52'},min:0,max:10}}}
+  });
+}
+
+/* ══════════════════════════════════
+   COMPARE
+══════════════════════════════════ */
+const CMP={
+  game:{
+    title:'Perbandingan untuk game "Portal 2"',
+    desc:'Setiap model menganalisis Portal 2 dengan cara yang berbeda.',
+    models:[
+      {id:'cbf',key:'cbf_portal2',label:'🧩 Content-Based',c:'#3B8BF0',sub:'Kemiripan konten game'},
+      {id:'icf',key:'icf_portal2',label:'📦 Item-Based CF',c:'#1A8F7E',sub:'Pola bermain bersama'},
+      {id:'pop',key:'pop',label:'🔥 Popularity',c:'#E09B1A',sub:'Popularitas global'},
+    ],
+    insight:'Content-Based dan Item-Based CF sama-sama merekomendasikan Portal dan Half-Life 2, menunjukkan konsistensi antara analisis konten dan pola bermain. Sebaliknya Popularity merekomendasikan Dota 2 dan CS:GO yang tidak relevan dengan Portal 2 — ini yang disebut popularity bias.'
+  },
+  user:{
+    title:'Perbandingan untuk User #5250',
+    desc:'Setiap model menggunakan strategi berbeda untuk user kasual ini.',
+    models:[
+      {id:'pop',key:'pop',label:'🔥 Popularity',c:'#E09B1A',sub:'Sama untuk semua user'},
+      {id:'ucf',key:'ucf_5250',label:'👤 User-Based CF',c:'#7B5CE7',sub:'Dari 20 user serupa'},
+      {id:'hyb',key:'hyb_5250',label:'🔀 Hybrid ⭐',c:'#1A8F7E',sub:'CF 80% + CBF 20%'},
+    ],
+    insight:'User-Based CF merekomendasikan PAYDAY 2 dan Tabletop Simulator berdasarkan pola 20 user terdekat. Hybrid merekomendasikan Prison Architect (skor 0.834) karena CBF mendeteksi kemiripan kuat dengan Cities: Skylines yang sudah dimainkan 144 jam. Popularity tidak peduli profil user dan hasilnya sama untuk semua orang.'
+  },
+};
+
+function runCompare(){
+  const mode=document.getElementById('cmp-mode').value;
+  const cfg=CMP[mode];
+  const cols=cfg.models.map(m=>{
+    const rows=(RDATA[m.key]||[]).slice(0,5);
+    return `
+      <div class="compare-col">
+        <div class="compare-col-hd" style="background:${m.c}0D;border-bottom-color:${m.c}33">
+          <div class="compare-col-hd-title" style="color:${m.c}">${m.label}</div>
+          <div class="compare-col-hd-sub">${m.sub} · P@5: ${MINFO[m.id].p.toFixed(3)}</div>
+        </div>
+        <div class="compare-col-bd">
+          ${rows.map((r,i)=>`
+          <div class="citem ${i===0?'top':''}">
+            <div class="citem-num" style="background:${m.c}22;color:${m.c}">${i+1}</div>
+            <div class="citem-name">${r.n}</div>
+          </div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('cmp-out').innerHTML=`
+    <div style="margin-bottom:16px">
+      <div style="font-size:17px;font-weight:900;color:var(--ink);margin-bottom:4px">${cfg.title}</div>
+      <div style="font-size:13px;color:var(--mid)">${cfg.desc}</div>
+    </div>
+    <div class="g3" style="margin-bottom:18px">${cols}</div>
+    <div style="background:var(--teal-bg);border:1.5px solid var(--teal-ll);border-radius:var(--r);padding:16px 18px">
+      <div style="font-size:13px;font-weight:800;color:var(--teal);margin-bottom:6px">💡 Insight Perbandingan</div>
+      <div style="font-size:13px;color:var(--mid);line-height:1.65">${cfg.insight}</div>
+    </div>`;
+}
+
+/* ══════════════════════════════════
+   TAB NAV
+══════════════════════════════════ */
+function goTab(id,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  el.classList.add('on');
+  if(id==='eval'){buildEval();setTimeout(buildCharts,120)}
+}
+
+// Auto load default user on start
+window.addEventListener('DOMContentLoaded',()=>loadUser());
+</script>
+</body>
+</html>
